@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<body>
+    <h3>Absensi Karyawan</h3>
+    <video id="video" autoplay muted playsinline></video>
+    <p id="status">Memuat...</p>
+
+    <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+
+    <script>
+        const video = document.getElementById('video');
+        const status = document.getElementById('status');
+        let registeredFaces = [];
+
+        async function init() {
+            // 1. Ambil data dari Google Sheet
+            const response = await fetch("URL_WEB_APP_ANDA?action=getEmployees");
+            registeredFaces = await response.json();
+
+            // 2. Load model
+            await faceapi.nets.tinyFaceDetector.loadFromUri('https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/');
+            
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            video.srcObject = stream;
+        }
+
+        video.addEventListener('play', async () => {
+            setInterval(async () => {
+                const detection = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor();
+                
+                if (detection) {
+                    // Logika pencocokan
+                    registeredFaces.forEach(user => {
+                        const distance = faceapi.euclideanDistance(detection.descriptor, new Float32Array(user.descriptor));
+                        if (distance < 0.5) {
+                            status.innerText = "Halo, " + user.name + "! Absensi berhasil.";
+                        }
+                    });
+                }
+            }, 2000);
+        });
+
+        init();
+    </script>
+</body>
+</html>
